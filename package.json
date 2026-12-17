@@ -1,0 +1,54 @@
+{
+  "name": "solana-agent-preflight-guard",
+  "version": "1.0.0",
+  "description": "Open-source pre-execution security firewall for Solana AI agents: SPL & Token-2022 binary TLV extension inspection (PermanentDelegate, TransferHook, FreezeAuthority), address-poisoning detection, RugCheck integration, and x402 USDC autonomous spend policy enforcement.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.mjs"
+    },
+    "./solana-agent-kit": "./src/plugins/solana-agent-kit.mjs",
+    "./mcp": "./src/plugins/mcp-tools.mjs"
+  },
+  "bin": {
+    "solana-preflight": "./bin/solana-preflight.mjs"
+  },
+  "files": [
+    "src/",
+    "bin/",
+    "examples/",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "example": "node examples/x402-agent-guard.mjs"
+  },
+  "keywords": [
+    "solana",
+    "token-2022",
+    "spl-token",
+    "x402",
+    "mcp",
+    "solana-agent-kit",
+    "ai-agents",
+    "security",
+    "rugcheck",
+    "stablecoin",
+    "usdc",
+    "preflight"
+  ],
+  "author": "Stefan Kachevskii <SK Data Labs> (https://skdatalabs.com)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Stayfinmatch/solana-agent-preflight-guard.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
