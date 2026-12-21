@@ -34,15 +34,22 @@ npm run example
 
 ### CLI Usage
 
-```bash
-# Inspect any live Solana SPL or Token-2022 mint via JSON-RPC
-node ./bin/solana-preflight.mjs check-mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+Inspect any live Solana SPL or Token-2022 mint via JSON-RPC:
 
-# Check a recipient address against vanity address poisoning
+```bash
+node ./bin/solana-preflight.mjs check-mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+```
+
+Check a recipient address against vanity address poisoning:
+
+```bash
 node ./bin/solana-preflight.mjs check-recipient EPjF11111111111111111111111111111111111TDt1v \
   --trusted EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+```
 
-# Validate an x402 USDC challenge before paying
+Validate an x402 USDC challenge before paying:
+
+```bash
 node ./bin/solana-preflight.mjs check-x402 '{"network":"solana","payTo":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","maxAmountRequired":"50000"}' \
   --max-call 0.25 --max-daily 10.0
 ```
