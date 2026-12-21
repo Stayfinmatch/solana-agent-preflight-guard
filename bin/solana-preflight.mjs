@@ -6,7 +6,7 @@ import { X402SpendGuard } from '../src/x402-policy.mjs';
 const [, , cmd, ...args] = process.argv;
 
 function printHelp() {
-  console.log(`solana-preflight v1.0.0 — Pre-Execution Security Firewall for Solana AI Agents
+  console.log(`solana-preflight v1.3.3 — Pre-Execution Security Firewall for Solana AI Agents
 
 Usage:
   solana-preflight check-mint <MINT_PUBKEY> [--rpc <SOLANA_RPC_URL>] [--no-rugcheck]
