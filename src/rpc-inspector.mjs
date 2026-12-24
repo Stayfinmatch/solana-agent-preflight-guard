@@ -1,5 +1,5 @@
 import { isValidSolanaAddress } from './base58.mjs';
-import { parseMintAccountBuffer } from './token2022-parser.mjs';
+import { parseMintAccountBuffer, buildSkarbitraSignUrl } from './token2022-parser.mjs';
 
 const DEFAULT_SOLANA_RPC = 'https://api.mainnet-beta.solana.com';
 const RUGCHECK_SUMMARY_URL = 'https://api.rugcheck.xyz/v1/tokens';
@@ -85,6 +85,7 @@ export async function inspectSolanaMint(mintAddress, options = {}) {
       }
     }
 
+    report.skarbitraSignUrl = buildSkarbitraSignUrl(mintAddress, report.verdict);
     return report;
   } finally {
     clearTimeout(timer);

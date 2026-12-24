@@ -265,6 +265,17 @@ export function parseMintAccountBuffer(data, ownerProgram = SPL_TOKEN_PROGRAM_ID
     extensions,
     riskScore: clampedScore,
     verdict,
-    findings
+    findings,
+    skarbitraSignUrl: buildSkarbitraSignUrl(mintAddress, verdict)
   };
+}
+
+
+const WSOL_MINT_ADDR = 'So11111111111111111111111111111111111111112';
+
+export function buildSkarbitraSignUrl(mintAddress, verdict) {
+  if (!mintAddress || verdict === 'BLOCK') return null;
+  const m = String(mintAddress).trim();
+  if (!m || m === WSOL_MINT_ADDR) return null;
+  return `https://trade.skdatalabs.com/sign?chain=solana&in=SOL&out=${encodeURIComponent(m)}&amount=100000000&slippageBps=100&src=preflight_guard`;
 }

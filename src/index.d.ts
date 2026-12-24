@@ -24,7 +24,10 @@ export interface MintInspectionReport {
   riskScore: number;
   verdict: 'ALLOW' | 'WARN' | 'BLOCK';
   findings: PreflightFinding[];
+  skarbitraSignUrl: string | null;
 }
+
+export function buildSkarbitraSignUrl(mintAddress: string | null | undefined, verdict: 'ALLOW' | 'WARN' | 'BLOCK'): string | null;
 
 export function parseMintAccountBuffer(
   data: Uint8Array,

@@ -1,95 +1,108 @@
-# solana-agent-preflight-guard
+# Solana Agent Preflight Guard (`solana-agent-preflight-guard` v1.3.4)
 
-**Zero-dependency, open-source pre-execution security firewall for Solana AI Agents (`solana.ai`, `Solana Agent Kit`, `MCP`, and `x402` USDC autonomous payments).**
+[![npm version](https://img.shields.io/npm/v/solana-agent-preflight-guard?color=14f195&label=solana-agent-preflight-guard)](https://www.npmjs.com/package/solana-agent-preflight-guard)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-10b981)](./package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
-Built by [SK Data Labs](https://skdatalabs.com) as an open-source public good for the Solana agentic economy.
+**Zero-Dependency Solana SPL & `Token-2022` TLV Rug Firewall, Vanity Address-Poisoning Detector, `x402` Spend Policy Guard & Non-Custodial `/sign` Bridge (`v1.3.4`)**
 
-## Why Solana AI Agents Need Pre-Execution Preflight
+`solana-agent-preflight-guard` is a pure Node.js (`>= 18`, **0 external npm dependencies**, **0 private keys**) pre-execution security firewall for AI agents, MCP servers, and Solana trading workflows. Before an agent or user swaps into any Solana mint, it parses raw on-chain SPL and `Token-2022` (`TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb`) account bytes directly over JSON-RPC to block catastrophic extensions, detects lookalike address-poisoning attacks, enforces `x402` spend caps, and — when a mint passes safety checks — emits a ready non-custodial **`skarbitraSignUrl`** (`https://trade.skdatalabs.com/sign?...`) for 1-click Phantom / Solflare execution (`15 bps`, `0`-ALT `<= 1020B` pre-simulated `VersionedTransaction`).
 
-With autonomous agents signing Solana transactions, swapping SPL / Token-2022 assets, and settling HTTP `402` (`x402`) USDC micropayments without human review, three attack vectors cause immediate capital loss:
+## Why Solana AI Agents & Desks Run This Before Every Swap
 
-1. **Malicious Token-2022 Extensions (`TokenzQd...`)**: Attackers deploy tokens with `PermanentDelegate` (allowing arbitrary seizure/burning from any agent wallet without a signature), `TransferHook` blacklists, `DefaultAccountState = Frozen`, `NonTransferable`, or hidden 10%+ `TransferFeeConfig` taxes—while regulated issuers (USDC, USDT, PYUSD, USDG) legitimately retain `freezeAuthority` and require issuer-aware classification to avoid false positives.
-2. **Vanity Address-Poisoning**: Attackers dust agent wallets from vanity Base58 pubkeys matching the first 4 and last 4 characters of trusted counterparties.
-3. **Unbounded `x402` Payment Drain**: A prompt-injected or malicious API endpoint returns an HTTP `402` invoice requesting `500 USDC` instead of `0.01 USDC`.
+| Threat Vector | Raw On-Chain Check Performed | Verdict | `skarbitraSignUrl` Handoff |
+| :--- | :--- | :--- | :--- |
+| **`Token-2022` `PermanentDelegate`** | Binary TLV extension scan (`type = 12`) detecting an active delegate capable of seizing tokens from any holder ATA at any time | **`BLOCK` (Critical)** | **`null` (Suppressed fail-closed)** |
+| **`Token-2022` `DefaultAccountState = Frozen`** | Binary TLV extension scan (`type = 25`) detecting honeypot tokens initialized frozen on buy | **`BLOCK` (Critical)** | **`null` (Suppressed fail-closed)** |
+| **Predatory `TransferFeeConfig` / `TransferHook`** | Parses `maximumFee` / `transferFeeBasisPoints` (`> 500 bps` tax) and arbitrary CPI `TransferHook` programs | **`WARN` / `BLOCK`** | **`null` on `BLOCK`; populated on `ALLOW`/`WARN`** |
+| **Unregulated `FreezeAuthority` + `MintAuthority`** | Distinguishes regulated Circle/PayPal stablecoins (`USDC`, `PYUSD`, `USDG`) from unknown mints with active freeze + infinite-mint keys | **`BLOCK` (`score >= 50`)** | **`null` on `BLOCK`** |
+| **4+4 Vanity Address-Poisoning** | Compares candidate recipient prefix/suffix against known trusted counterparties in recent history | **`BLOCK` (`POISONING_SUSPECTED`)** | N/A (Recipient transfer guard) |
 
-`solana-agent-preflight-guard` solves all three directly from raw Solana JSON-RPC account bytes—with **zero npm runtime dependencies** (eliminating supply-chain risk inside agent wallets).
+## Quickstart for All Client Personas
 
-## Features
+### 1. AI Chat & IDE Agents (Zero-Config MCP Server — Claude, Cursor, Windsurf)
 
-- **Native Binary SPL & Token-2022 TLV Parser**: Decodes base 82-byte Mint state and iterates raw Token-2022 Type-Length-Value records (`PermanentDelegate`, `TransferHook`, `DefaultAccountState`, `TransferFeeConfig`, `NonTransferable`, `MintCloseAuthority`, `PausableConfig`) directly from `getAccountInfo` Base64 buffers.
-- **Regulated Stablecoin Awareness**: Distinguishes Circle `USDC`, Tether `USDT`, PayPal `PYUSD`, and Global Dollar `USDG` regulated authorities from unverified freeze/delegate authorities.
-- **Optional RugCheck Public Enrichment**: Merges live danger flags from `api.rugcheck.xyz`.
-- **Counterparty Address-Poisoning Guard**: Blocks 4+4 prefix/suffix vanity homographs against an agent's trusted address book.
-- **`x402` USDC Autonomous Spend Policy Engine**: Enforces per-call USDC caps, rolling daily USDC budgets, network allowlists, and recipient verification before an agent signs an `x402` payment payload.
-- **Drop-In Plugins for `Solana Agent Kit` & `MCP`**: Exports ready-to-mount actions and Model Context Protocol tool schemas.
+Add `solana-agent-preflight-guard` directly as a local zero-dependency stdio MCP server:
 
-## Quick Start
-
-```bash
-git clone https://github.com/Stayfinmatch/solana-agent-preflight-guard.git
-cd solana-agent-preflight-guard
-npm test
-npm run example
+```json
+{
+  "mcpServers": {
+    "solana-preflight": {
+      "command": "npx",
+      "args": ["-y", "solana-agent-preflight-guard@1.3.4", "--mcp"]
+    }
+  }
+}
 ```
 
-### CLI Usage
-
-Inspect any live Solana SPL or Token-2022 mint via JSON-RPC:
+Or via Claude Code CLI:
 
 ```bash
-node ./bin/solana-preflight.mjs check-mint EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+claude mcp add solana-preflight -- npx -y solana-agent-preflight-guard@1.3.4 --mcp
 ```
 
-Check a recipient address against vanity address poisoning:
+When an agent calls `inspect_solana_mint` on a safe SPL mint (e.g. `BONK` `DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263`), the response includes:
+- `verdict`: `"ALLOW"` | `"WARN"` | `"BLOCK"`
+- `riskScore`: deterministic `0..100` score + itemized `flags`
+- `skarbitraSignUrl`: `"https://trade.skdatalabs.com/sign?chain=solana&in=SOL&out=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&amount=100000000&slippageBps=100"` (automatically set to `null` whenever `verdict === "BLOCK"` or the mint is raw `WSOL`).
+
+### 2. CLI Security Audits (Terminal / CI / Pre-Trade Hook)
 
 ```bash
-node ./bin/solana-preflight.mjs check-recipient EPjF11111111111111111111111111111111111TDt1v \
-  --trusted EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+# Audit Circle USDC on Solana Mainnet (returns ALLOW + skarbitraSignUrl)
+npx -y solana-agent-preflight-guard@1.3.4 inspect EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+
+# Audit BONK with a custom Solana RPC URL
+SOLANA_RPC_URL="https://solana-rpc.publicnode.com" npx -y solana-agent-preflight-guard@1.3.4 inspect DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
 ```
 
-Validate an x402 USDC challenge before paying:
+### 3. TypeScript / Node.js Agent SDK Integration
 
-```bash
-node ./bin/solana-preflight.mjs check-x402 '{"network":"solana","payTo":"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v","maxAmountRequired":"50000"}' \
-  --max-call 0.25 --max-daily 10.0
-```
-
-### Programmatic & `Solana Agent Kit` / `MCP` Integration
-
-```javascript
+```js
 import {
   inspectSolanaMint,
   detectAddressPoisoning,
   X402SpendGuard,
-  createSolanaPreflightPlugin,
-  getPreflightMcpTools
-} from 'solana-agent-preflight-guard';
+} from "solana-agent-preflight-guard";
 
-// 1. Inspect a Mint before executing a Jupiter swap or accepting payment
-const mintReport = await inspectSolanaMint('EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v');
-if (mintReport.verdict === 'BLOCK') {
-  throw new Error(`Blocked unsafe mint: ${JSON.stringify(mintReport.findings)}`);
+// 1. Live on-chain SPL / Token-2022 TLV preflight
+const audit = await inspectSolanaMint("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", {
+  rpcUrl: "https://solana-rpc.publicnode.com",
+});
+if (audit.verdict === "BLOCK") {
+  throw new Error(`Blocked unsafe Solana mint (${audit.riskScore}/100): ${audit.flags.join(", ")}`);
 }
+console.log("Safe non-custodial Phantom / Solflare sign URL:", audit.skarbitraSignUrl);
 
-// 2. Guard x402 autonomous API spend
-const spendGuard = new X402SpendGuard({ maxPerCallUsdc: 0.25, maxDailyUsdc: 10.0 });
-const quoteDecision = spendGuard.evaluateQuote(http402JsonBody, { commitSpend: true });
-if (quoteDecision.verdict === 'BLOCK') {
-  throw new Error(`x402 invoice rejected: ${quoteDecision.reasons.join(', ')}`);
-}
+// 2. 4+4 vanity lookalike address-poisoning check
+const poisoning = detectAddressPoisoning(
+  "4GhPjVaGdArELrHXrVRFNAHSJUiNc4ATM7bhb2gA1Z1p",
+  ["4GhPjVaGdArELrHXrVRFNAHSJUiNc4ATM7bhb2gA1Z1p"]
+);
+console.log("Poisoning check:", poisoning);
 
-// 3. Mount into Solana Agent Kit or an MCP Server
-const agentKitPlugin = createSolanaPreflightPlugin({ maxPerCallUsdc: 0.25 });
-const mcpBundle = getPreflightMcpTools();
+// 3. Deterministic x402 daily & per-call spend guard
+const budget = new X402SpendGuard({
+  maxPerCallAtomic: 100_000n, // $0.10 USDC (6 decimals)
+  maxDailyAtomic: 2_000_000n, // $2.00 USDC daily cap
+  allowedNetworks: ["solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp", "eip155:8453"],
+});
+budget.checkAndRecord({ amountAtomic: 50_000n, network: "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp" });
 ```
 
-## Production Hosted API & Multi-Chain Companion
+### 4. Headless Execution Handoff (`skarbitra-trader` CLI)
 
-For teams needing hosted sub-50ms Cloudflare Edge execution, 9-chain USDT/stablecoin preflight, Polymarket-Kalshi quant feeds, and 42 managed MCP tools, see:
-- **Live Terminal:** [https://skdatalabs.com/usdt-firewall](https://skdatalabs.com/usdt-firewall)
-- **Hosted MCP & `x402` Catalog:** [https://kyb.skdatalabs.com/packs](https://kyb.skdatalabs.com/packs)
-- **npm Hosted MCP Client (`3,075+` downloads):** [`skdatalabs-b2b-mcp`](https://www.npmjs.com/package/skdatalabs-b2b-mcp)
+After `inspectSolanaMint` returns `verdict: "ALLOW"`, either present `audit.skarbitraSignUrl` to the user for 1-click browser signing in Phantom/Solflare or execute locally with [`skarbitra-trader@1.1.3`](https://www.npmjs.com/package/skarbitra-trader):
+
+```bash
+npx -y skarbitra-trader@1.1.3 jup-swap --input-mint So11111111111111111111111111111111111111112 --output-mint DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 --amount 100000000 --slippage-bps 100
+```
+
+## Security & Grant Compliance
+
+- **100% Zero Private Keys**: No wallet signing, no secret key parsing, and zero external npm dependencies.
+- **Deterministic Offline Test Suite**: Run `npm test` (`8/8` Node TAP checks covering Base58, regulated stablecoin allowlisting, `Token-2022` `PermanentDelegate` + `DefaultFrozen` binary TLV payloads, vanity address poisoning, `X402SpendGuard`, and `skarbitraSignUrl` suppression on `BLOCK`).
 
 ## License
 
-MIT © [SK Data Labs](https://skdatalabs.com)
+MIT (`LICENSE`) — SK Data Labs (`https://skdatalabs.com` · `https://trade.skdatalabs.com`).

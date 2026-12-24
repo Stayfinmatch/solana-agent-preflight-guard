@@ -176,3 +176,33 @@ test('inspectSolanaMint + MCP dispatcher work end-to-end with mocked Solana RPC'
   });
   assert.equal(mcpRes.structuredContent.verdict, 'BLOCK');
 });
+
+test('skarbitraSignUrl is populated for ALLOW/WARN mints and suppressed (null) on BLOCK or WSOL', async () => {
+  const { inspectSolanaMint, buildSkarbitraSignUrl } = await import('../src/index.mjs');
+  const bonkMint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+  const cleanBuf = new Uint8Array(82);
+  cleanBuf[44] = 5; // decimals = 5
+  cleanBuf[45] = 1; // isInitialized = true
+  const mockFetch = async () => ({
+    ok: true,
+    status: 200,
+    async json() {
+      return {
+        result: {
+          value: {
+            owner: 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+            data: [Buffer.from(cleanBuf).toString('base64'), 'base64'],
+          },
+        },
+      };
+    },
+  });
+  const rep = await inspectSolanaMint(bonkMint, { includeRugCheck: false, fetchImpl: mockFetch });
+  assert.equal(rep.verdict, 'ALLOW');
+  assert.equal(
+    rep.skarbitraSignUrl,
+    'https://trade.skdatalabs.com/sign?chain=solana&in=SOL&out=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263&amount=100000000&slippageBps=100&src=preflight_guard'
+  );
+  assert.equal(buildSkarbitraSignUrl(bonkMint, 'BLOCK'), null);
+  assert.equal(buildSkarbitraSignUrl('So11111111111111111111111111111111111111112', 'ALLOW'), null);
+});

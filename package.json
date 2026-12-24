@@ -1,6 +1,6 @@
 {
   "name": "solana-agent-preflight-guard",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "description": "Open-source pre-execution security firewall for Solana AI agents: SPL & Token-2022 binary TLV extension inspection (PermanentDelegate, TransferHook, FreezeAuthority), address-poisoning detection, RugCheck integration, and x402 USDC autonomous spend policy enforcement.",
   "license": "MIT",
   "type": "module",
