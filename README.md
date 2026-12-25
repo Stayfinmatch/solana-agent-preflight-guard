@@ -48,11 +48,15 @@ When an agent calls `inspect_solana_mint` on a safe SPL mint (e.g. `BONK` `DezXA
 
 ### 2. CLI Security Audits (Terminal / CI / Pre-Trade Hook)
 
-```bash
-# Audit Circle USDC on Solana Mainnet (returns ALLOW + skarbitraSignUrl)
-npx -y solana-agent-preflight-guard@1.3.4 inspect EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+**Audit Circle USDC on Solana Mainnet (returns ALLOW + skarbitraSignUrl):**
 
-# Audit BONK with a custom Solana RPC URL
+```bash
+npx -y solana-agent-preflight-guard@1.3.4 inspect EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v
+```
+
+**Audit BONK with a custom Solana RPC URL:**
+
+```bash
 SOLANA_RPC_URL="https://solana-rpc.publicnode.com" npx -y solana-agent-preflight-guard@1.3.4 inspect DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
 ```
 
